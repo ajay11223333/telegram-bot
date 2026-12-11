@@ -20,7 +20,7 @@ def run_health_server():
     server.serve_forever()
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Namaste! Main ek AI bot hoon. Mujhse kuch bhi poocho.")
+    await update.message.reply_text("Namaste! Main ek AI bot hoon. Mujhse kuch bhi poochoi.")
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_message = update.message.text
