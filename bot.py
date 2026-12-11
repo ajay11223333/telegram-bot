@@ -44,23 +44,33 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action='typing')
     
-    # Retry Logic: 3 baar tak koshish karega (2s, 4s, 8s ke gap se)
     max_retries = 3
     wait_time = 2
     
     for attempt in range(max_retries):
         try:
+            # Yahan model ka naam theek kar diya hai
             response = client.models.generate_content(
-                model='gemini-2.5-flash',
+                model='gemini-2.0-flash-lite',
                 contents=user_message,
             )
             await update.message.reply_text(response.text)
-            return # Agar reply mil gaya toh yahin se bahar nikal jao
+            return 
             
         except Exception as e:
             print(f"Attempt {attempt + 1} failed: {e}")
             if attempt < max_retries - 1:
                 time.sleep(wait_time)
-                wait_time *= 2 # 2s, phir 4s, phir 8s
+                wait_time *= 2 
             else:
                 await update.message.reply_text("Google ka server abhi busy hai. Thodi der baad try karein.")
+
+if __name__ == "__main__":
+    threading.Thread(target=run_health_server, daemon=True).start()
+    
+    app = ApplicationBuilder().token(TELEGRAM_TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+    
+    print("AI Bot aur Health Server chalu hai...")
+    app.run_polling()
