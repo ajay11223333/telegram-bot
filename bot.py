@@ -45,7 +45,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if query.data == 'mode_user':
         context.user_data['mode'] = 'username'
         context.user_data.pop('step', None)
-        await query.edit_message_text("Please send the user's Username (without @):")
+        await query.edit_message_text("Please send the user's Username :")
 
     elif query.data == 'mode_uid':
         context.user_data['mode'] = 'uid'
