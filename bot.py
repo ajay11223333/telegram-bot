@@ -26,7 +26,7 @@ def run_health_server():
 
 # --- AI Bot Functions ---
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Namaste! Main ek AI bot hoon. Mujhse kuch bhi poochoo.")
+    await update.message.reply_text("Namaste! Main ek AI bot hoon. Mujhse kuch bhi poocho.")
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_message = update.message.text
@@ -45,9 +45,9 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action='typing')
     
     try:
-        # Model ka naam update kiya hai
+        # Model ka naam update kiya hai (Latest free model)
         response = client.models.generate_content(
-            model='gemini-2.5-flash',
+            model='gemini-3.1-flash-lite',
             contents=user_message,
         )
         await update.message.reply_text(response.text)
