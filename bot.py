@@ -6,7 +6,7 @@ from google import genai
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters, ContextTypes
 
-# Keys Render ke Environment Variables se aayengi
+# Render ke Environment Variables se keys aayengi
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
@@ -27,7 +27,7 @@ def run_health_server():
 
 # --- AI Bot Functions ---
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Namaste! Main ek AI bot hoon. Mujhse kuch bhi poocho.")
+    await update.message.reply_text("Namaste! Main ek AI bot hoon. Mujhse kuch bhi poochooo.")
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_message = update.message.text
@@ -49,9 +49,9 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     for attempt in range(max_retries):
         try:
-            # Yahan model ka naam theek kar diya hai
+            # Yahan model ka naam theek kiya hai
             response = client.models.generate_content(
-                model='gemini-2.5-flash-lite',
+                model='gemini-2.5-flash',
                 contents=user_message,
             )
             await update.message.reply_text(response.text)
