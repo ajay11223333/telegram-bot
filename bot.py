@@ -1,15 +1,13 @@
 import os
 import threading
 import requests
-import urllib.parse
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters, ContextTypes
 
-# Sirf Telegram token chahiye, koi AI API key nahi
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 
-# Render ke liye Web Server
 class HealthCheckHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -40,17 +38,24 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action='typing')
     
     try:
-        # Pollinations AI ka free endpoint (No API Key needed)
-        encoded_msg = urllib.parse.quote(user_message)
-        url = f"https://text.pollinations.ai/{encoded_msg}"
+        # Naya OpenAI-compatible endpoint use kar rahe hain
+        response = requests.post(
+            "https://text.pollinations.ai/openai",
+            json={
+                "model": "openai",
+                "messages": [{"role": "user", "content": user_message}]
+            },
+            timeout=30
+        )
         
-        response = requests.get(url, timeout=30)
-        
-        if response.status_code == 200:
-            await update.message.reply_text(response.text)
-        else:
-            await update.message.reply_text("AI server thoda busy hai, dobara try karo.")
+        if response.status_code == 429:
+            await update.message.reply_text("Thoda ruk kar message karo (30 second ka gap).")
+            return
             
+        data = response.json()
+        reply = data['choices'][0]['message']['content']
+        await update.message.reply_text(reply)
+        
     except Exception as e:
         print(f"Error: {e}")
         await update.message.reply_text("Connection problem aagayi, dobara try karo.")
