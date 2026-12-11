@@ -1,3 +1,4 @@
+
 import os
 import urllib.parse
 import threading
@@ -5,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes, MessageHandler, filters, CallbackQueryHandler
 
-# Cloud ke liye Environment Variable, local ke liye token.txt
+# Environment Variable for Cloud, token.txt for Local
 TOKEN = os.environ.get("TOKEN")
 if not TOKEN:
     try:
@@ -28,12 +29,12 @@ def run_server():
 # Bot Functions
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard = [
-        [InlineKeyboardButton("Username se Link banao", callback_data='mode_user')],
-        [InlineKeyboardButton("UID se Link banao", callback_data='mode_uid')]
+        [InlineKeyboardButton("Username To Link", callback_data='mode_user')],
+        [InlineKeyboardButton("UID To Link", callback_data='mode_uid')]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
     await update.message.reply_text(
-        "Namaste! Main aapko link banane me madad karunga.\nKya aap Username se link banana chahte hain ya UID se?",
+        "Hello! I can help you generate Telegram links.\nWould you like to create a link using a Username or a UID?",
         reply_markup=reply_markup
     )
 
@@ -44,43 +45,44 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if query.data == 'mode_user':
         context.user_data['mode'] = 'username'
         context.user_data.pop('step', None)
-        await query.edit_message_text("Bhai, us user ka Username bhejo (bina @ ke):")
+        await query.edit_message_text("Please send the user's Username (without @):")
+
     elif query.data == 'mode_uid':
         context.user_data['mode'] = 'uid'
         context.user_data.pop('step', None)
-        await query.edit_message_text("Bhai, us user ki UID bhejo (sirf numbers):")
+        await query.edit_message_text("Please send the user's UID (numbers only):")
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     mode = context.user_data.get('mode')
     text = update.message.text.strip()
 
     if not mode:
-        await update.message.reply_text("Pehle /start dabao ya /link bhejo taaki main shuru kar saku.")
+        await update.message.reply_text("Please press /start or send /link to begin.")
         return
 
     if mode == 'username':
         if 'step' not in context.user_data:
             context.user_data['username'] = text.replace("@", "")
             context.user_data['step'] = 'waiting_msg'
-            await update.message.reply_text("Badhiya! Ab wo message likho jo bhejna hai:")
+            await update.message.reply_text("Great! Now send the message you want to include:")
         else:
             username = context.user_data['username']
             message = text
             encoded = urllib.parse.quote(message)
             link = f"https://t.me/{username}?text={encoded}"
-            await update.message.reply_text(f"Ye raha aapka link:\n\n{link}")
+            await update.message.reply_text(f"Here is your link:\n\n{link}")
             context.user_data.clear()
 
     elif mode == 'uid':
         if not text.isdigit():
-            await update.message.reply_text("Bhai UID me sirf numbers hone chahiye. Dobara bhejo:")
+            await update.message.reply_text("The UID must contain numbers only. Please try again:")
             return
         link = f"tg://openmessage?user_id={text}"
-        await update.message.reply_text(f"Ye raha aapka link:\n\n{link}")
+        await update.message.reply_text(f"Here is your link:\n\n{link}")
         context.user_data.clear()
 
 if __name__ == "__main__":
-    # Web server start karo (Cloud ke liye zaroori)
+    # Start Web Server (Required for Cloud Hosting)
     threading.Thread(target=run_server, daemon=True).start()
     
     app = ApplicationBuilder().token(TOKEN).build()
@@ -89,5 +91,5 @@ if __name__ == "__main__":
     app.add_handler(CallbackQueryHandler(button_handler))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     
-    print("Bot chalu hai...")
+    print("Bot is running...")
     app.run_polling()
