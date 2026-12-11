@@ -1,4 +1,5 @@
 import os
+import time
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from google import genai
@@ -9,7 +10,7 @@ from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, fil
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
-# Gemini Setup (Naya SDK)
+# Gemini Setup
 client = genai.Client(api_key=GEMINI_API_KEY)
 
 # --- Render ke liye chhota Web Server (Port ke liye) ---
@@ -32,7 +33,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_message = update.message.text
     chat_type = update.message.chat.type
     
-    # Group mein sirf tab reply karega jab @mention kiya jaye
     if chat_type in ['group', 'supergroup']:
         bot_username = context.bot.username
         if f"@{bot_username}" not in user_message:
@@ -44,26 +44,23 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action='typing')
     
-    try:
-        # Model ka naam update kiya hai (Latest free model)
-        response = client.models.generate_content(
-            model='gemini-3.1-flash-lite',
-            contents=user_message,
-        )
-        await update.message.reply_text(response.text)
-    except Exception as e:
-        # Asli error Render ke logs mein dikhega
-        print(f"REAL ERROR: {e}") 
-        await update.message.reply_text("Thoda problem aa gaya, dobara try karo.")
-
-if __name__ == "__main__":
-    # 1. Web server start karo (Render ke port ke liye)
-    threading.Thread(target=run_health_server, daemon=True).start()
+    # Retry Logic: 3 baar tak koshish karega (2s, 4s, 8s ke gap se)
+    max_retries = 3
+    wait_time = 2
     
-    # 2. Phir AI bot start karo
-    app = ApplicationBuilder().token(TELEGRAM_TOKEN).build()
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
-    
-    print("AI Bot aur Health Server chalu hai...")
-    app.run_polling()
+    for attempt in range(max_retries):
+        try:
+            response = client.models.generate_content(
+                model='gemini-2.5-flash',
+                contents=user_message,
+            )
+            await update.message.reply_text(response.text)
+            return # Agar reply mil gaya toh yahin se bahar nikal jao
+            
+        except Exception as e:
+            print(f"Attempt {attempt + 1} failed: {e}")
+            if attempt < max_retries - 1:
+                time.sleep(wait_time)
+                wait_time *= 2 # 2s, phir 4s, phir 8s
+            else:
+                await update.message.reply_text("Google ka server abhi busy hai. Thodi der baad try karein.")
