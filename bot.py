@@ -12,7 +12,7 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 # Gemini Setup (Naya SDK)
 client = genai.Client(api_key=GEMINI_API_KEY)
 
-# --- Render ke liye chhota Web Server ---
+# --- Render ke liye chhota Web Server (Port ke liye) ---
 class HealthCheckHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -20,14 +20,13 @@ class HealthCheckHandler(BaseHTTPRequestHandler):
         self.wfile.write(b"Bot is alive!")
 
 def run_health_server():
-    # Render PORT environment variable deta hai, default 10000
     port = int(os.environ.get("PORT", 10000))
     server = HTTPServer(('0.0.0.0', port), HealthCheckHandler)
     server.serve_forever()
 
 # --- AI Bot Functions ---
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Namaste! Main ek AI bot hoon. Mujhse kuch bhi poocho.")
+    await update.message.reply_text("Namaste! Main ek AI bot hoon. Mujhse kuch bhi poochoo.")
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_message = update.message.text
@@ -46,17 +45,19 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action='typing')
     
     try:
+        # Model ka naam update kiya hai
         response = client.models.generate_content(
-            model='gemini-2.0-flash',
+            model='gemini-2.5-flash',
             contents=user_message,
         )
         await update.message.reply_text(response.text)
     except Exception as e:
-        print(f"Error aaya: {e}")
+        # Asli error Render ke logs mein dikhega
+        print(f"REAL ERROR: {e}") 
         await update.message.reply_text("Thoda problem aa gaya, dobara try karo.")
 
 if __name__ == "__main__":
-    # 1. Pehle web server start karo taaki Render ko port mil jaye
+    # 1. Web server start karo (Render ke port ke liye)
     threading.Thread(target=run_health_server, daemon=True).start()
     
     # 2. Phir AI bot start karo
